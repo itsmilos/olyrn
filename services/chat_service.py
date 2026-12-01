@@ -34,18 +34,21 @@ class ChatService:
 
         return True
 
-    def send_message(self, prompt):
-        if self.current_conversation is None:
+    def send_message(self, conversation_id, prompt):
+        conversation = self.manager.load_conversation(conversation_id)
+
+        if conversation is None:
             return None
 
+        self.ai.load_conversation(conversation)
         answer = self.ai.chat(prompt)
 
         if answer is None:
             return None
 
-        self.current_conversation["messages"] = self.ai.messages
+        conversation["messages"] = self.ai.messages
 
-        self.manager.save_conversation(self.current_conversation)
+        self.manager.save_conversation(conversation)
 
         return answer
 
@@ -87,3 +90,9 @@ class ChatService:
         self.manager.save_conversation(self.current_conversation)
 
         return True
+
+    def list_conversations(self):
+       return self.manager.list_conversations()
+
+    def get_conversation(self, conversation_id):
+        return self.manager.load_conversation(conversation_id)
