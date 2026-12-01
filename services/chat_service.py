@@ -1,0 +1,89 @@
+from ai import LocalAI
+from conversation_manager import ConversationManager
+
+class ChatService:
+    def __init__(self):
+        self.ai = LocalAI()
+        self.manager = ConversationManager()
+        self.current_conversation = None
+
+
+
+    def create_conversation(self):
+        conversation = self.manager.create_conversation(
+            self.ai.model,
+            self.ai.mode,
+        )
+
+        self.current_conversation = conversation
+
+        self.manager.save_conversation(conversation)
+
+        return conversation
+
+
+    def load_conversation(self, conversation_id):
+        conversation = self.manager.load_conversation(conversation_id)
+
+        if conversation is None:
+            return False
+
+        self.ai.load_conversation(conversation)
+
+        self.current_conversation = conversation
+
+        return True
+
+    def send_message(self, prompt):
+        if self.current_conversation is None:
+            return None
+
+        answer = self.ai.chat(prompt)
+
+        if answer is None:
+            return None
+
+        self.current_conversation["messages"] = self.ai.messages
+
+        self.manager.save_conversation(self.current_conversation)
+
+        return answer
+
+
+    def set_mode(self, mode):
+        self.ai.set_mode(mode)
+
+        if self.current_conversation is not None:
+            self.current_conversation["mode"] = self.ai.mode
+            self.current_conversation["messages"] = self.ai.messages
+
+            self.manager.save_conversation(self.current_conversation)
+
+        return True
+
+
+    def set_model(self, model):
+        success = self.ai.set_model(model)
+
+        if not success:
+            return False
+
+        if self.current_conversation is not None:
+            self.current_conversation["model"] = self.ai.model
+            self.manager.save_conversation(self.current_conversation)
+
+        return True
+
+
+    def clear_history(self):
+        if self.current_conversation is None:
+            return False
+
+
+        self.ai.clear_history()
+
+        self.current_conversation["messages"] = self.ai.messages
+
+        self.manager.save_conversation(self.current_conversation)
+
+        return True
