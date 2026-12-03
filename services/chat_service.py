@@ -86,7 +86,7 @@ class ChatService:
             return False
 
         conversation["model"] = self.ai.model
-        self.manager.save_conversation(self.conversation)
+        self.manager.save_conversation(conversation)
 
         return True
 
@@ -109,3 +109,6 @@ class ChatService:
 
     def get_conversation(self, conversation_id):
         return self.manager.load_conversation(conversation_id)
+
+    def get_models(self):
+        return self.ai.get_models()

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from api.dependencies import chat_service
-from api.schemas import MessageRequest, ModeRequest
+from api.schemas import MessageRequest, ModeRequest, ModelRequest
 
 router = APIRouter(
     prefix="/conversations",
@@ -16,6 +16,10 @@ def create_conversation():
 def list_conversations():
     conversations = chat_service.list_conversations()
     return conversations
+
+@router.get("/models")
+def get_models():
+    return {"models": chat_service.get_models()}
 
 @router.get("/{conversation_id}")
 def get_conversation(conversation_id):
@@ -44,3 +48,14 @@ def set_mode(conversation_id: str, request: ModeRequest):
 
 
     return {"message": "Mode changed successfully"}
+
+
+@router.patch("/{conversation_id}/model")
+def update_model(conversation_id: str, request: ModelRequest):
+    success = chat_service.set_model(conversation_id, request.model)
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Model not found")
+
+    return {"message": "Model updated successfully"}
+

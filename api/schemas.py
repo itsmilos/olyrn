@@ -5,3 +5,6 @@ class MessageRequest(BaseModel):
 
 class ModeRequest(BaseModel):
    mode: str
+
+class ModelRequest(BaseModel):
+   model: str
