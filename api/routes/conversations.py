@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from api.dependencies import chat_service
+from api.schemas import MessageRequest, ModeRequest
 
 router = APIRouter(
     prefix="/conversations",
@@ -24,3 +25,22 @@ def get_conversation(conversation_id):
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     return conversation
+
+@router.post("/{conversation_id}/messages")
+def send_message(conversation_id: str, request: MessageRequest):
+    answer = chat_service.send_message(conversation_id, request.prompt)
+
+    if answer is None:
+        raise HTTPException(status_code=404, detail="Can not send message")
+
+    return {"answer": answer}
+
+@router.patch("{conversation_id}/mode")
+def set_mode(conversation_id: str, request: ModeRequest):
+    success = chat_service.set_mode(conversation_id, request.mode)
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+
+    return {"message": "Mode changed successfully"}

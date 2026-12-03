@@ -53,27 +53,40 @@ class ChatService:
         return answer
 
 
-    def set_mode(self, mode):
+    def set_mode(self, conversation_id, mode):
+        conversation = self.manager.load_conversation(conversation_id)
+
+        if conversation is None:
+            return False
+
+        self.ai.load_conversation(conversation)
         self.ai.set_mode(mode)
 
-        if self.current_conversation is not None:
-            self.current_conversation["mode"] = self.ai.mode
-            self.current_conversation["messages"] = self.ai.messages
+        conversation["mode"] = self.ai.mode
+        conversation["messages"] = self.ai.messages
 
-            self.manager.save_conversation(self.current_conversation)
+        self.manager.save_conversation(conversation)
 
         return True
 
 
-    def set_model(self, model):
+
+
+    def set_model(self, conversation_id, model):
+        conversation = self.manager.load_conversation(conversation_id)
+
+        if conversation is None:
+            return False
+
+        self.ai.load_conversation(conversation)
+
         success = self.ai.set_model(model)
 
         if not success:
             return False
 
-        if self.current_conversation is not None:
-            self.current_conversation["model"] = self.ai.model
-            self.manager.save_conversation(self.current_conversation)
+        conversation["model"] = self.ai.model
+        self.manager.save_conversation(self.conversation)
 
         return True
 
