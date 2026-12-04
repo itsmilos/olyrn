@@ -52,3 +52,13 @@ class ConversationManager:
                 conversations.append(conversation)
 
         return conversations
+
+    def delete_conversation(self, conversation_id):
+        file_path = self.data_dir / f"{conversation_id}.json"
+
+        if not file_path.exists():
+            return False
+
+        file_path.unlink()
+
+        return True

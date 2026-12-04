@@ -59,3 +59,20 @@ def update_model(conversation_id: str, request: ModelRequest):
 
     return {"message": "Model updated successfully"}
 
+@router.delete("/{conversation_id}/messages")
+def clear_history(conversation_id: str):
+    success = chat_service.clear_history(conversation_id)
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    return {"message": "History cleared successfully"}
+
+@router.delete("/{conversation_id}")
+def delete_conversation(conversation_id: str):
+    success = chat_service.delete_conversation(conversation_id)
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    return {"message": "Conversation deleted successfully"}

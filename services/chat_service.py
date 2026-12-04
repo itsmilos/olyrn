@@ -91,16 +91,18 @@ class ChatService:
         return True
 
 
-    def clear_history(self):
-        if self.current_conversation is None:
+    def clear_history(self, conversation_id):
+        conversation = self.manager.load_conversation(conversation_id)
+
+        if conversation is None:
             return False
 
-
+        self.ai.load_conversation(conversation)
         self.ai.clear_history()
 
-        self.current_conversation["messages"] = self.ai.messages
+        conversation["messages"] = self.ai.messages
 
-        self.manager.save_conversation(self.current_conversation)
+        self.manager.save_conversation(conversation)
 
         return True
 
@@ -112,3 +114,6 @@ class ChatService:
 
     def get_models(self):
         return self.ai.get_models()
+
+    def delete_conversation(self, conversation_id):
+       return self.manager.delete_conversation(conversation_id)
