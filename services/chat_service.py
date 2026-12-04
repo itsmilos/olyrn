@@ -78,10 +78,10 @@ class ChatService:
 
         self.ai.load_conversation(conversation)
 
-        success = self.ai.set_model(model)
+        result = self.ai.set_model(model)
 
-        if not success:
-            return "invalid_model"
+        if result != "success":
+            return result
 
         conversation["model"] = self.ai.model
         self.manager.save_conversation(conversation)

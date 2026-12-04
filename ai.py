@@ -32,16 +32,16 @@ class LocalAI:
         models = self.get_models()
 
         if models is None:
-            return False
+            return "ollama_unavailable"
 
         available_models = [item["name"] for item in models]
 
         if model not in available_models:
             print(f"Model '{model}' is not installed.")
-            return False
+            return "invalid_model"
 
         self.model = model
-        return True
+        return "success"
 
     def clear_history(self):
         self.messages = self.messages[:1]

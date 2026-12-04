@@ -59,6 +59,9 @@ def update_model(conversation_id: str, request: ModelRequest):
     if result == "invalid_model":
         raise HTTPException(status_code=400, detail="Model not installed")
 
+    if result == "ollama_unavailable":
+        raise HTTPException(status_code=503, detail="Ollama service unavailable")
+
     return {"message": "Model updated successfully"}
 
 @router.delete("/{conversation_id}/messages")
