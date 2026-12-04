@@ -70,25 +70,23 @@ class ChatService:
         return True
 
 
-
-
     def set_model(self, conversation_id, model):
         conversation = self.manager.load_conversation(conversation_id)
 
         if conversation is None:
-            return False
+            return "not_found"
 
         self.ai.load_conversation(conversation)
 
         success = self.ai.set_model(model)
 
         if not success:
-            return False
+            return "invalid_model"
 
         conversation["model"] = self.ai.model
         self.manager.save_conversation(conversation)
 
-        return True
+        return "success"
 
 
     def clear_history(self, conversation_id):

@@ -1,27 +1,27 @@
 from fastapi import APIRouter, HTTPException
 from api.dependencies import chat_service
-from api.schemas import MessageRequest, ModeRequest, ModelRequest
+from api.schemas import MessageRequest, ModeRequest, ModelRequest, ConversationResponse, MessageResponse, ModelsResponse
 
 router = APIRouter(
     prefix="/conversations",
     tags=["conversations"],
 )
 
-@router.post("/")
+@router.post("/", response_model=ConversationResponse)
 def create_conversation():
     conversation = chat_service.create_conversation()
     return conversation
 
-@router.get("/")
+@router.get("/", response_model=list[ConversationResponse])
 def list_conversations():
     conversations = chat_service.list_conversations()
     return conversations
 
-@router.get("/models")
+@router.get("/models", response_model=ModelsResponse)
 def get_models():
     return {"models": chat_service.get_models()}
 
-@router.get("/{conversation_id}")
+@router.get("/{conversation_id}", response_model=ConversationResponse)
 def get_conversation(conversation_id):
     conversation = chat_service.get_conversation(conversation_id)
 
@@ -30,7 +30,7 @@ def get_conversation(conversation_id):
 
     return conversation
 
-@router.post("/{conversation_id}/messages")
+@router.post("/{conversation_id}/messages", response_model=MessageResponse)
 def send_message(conversation_id: str, request: MessageRequest):
     answer = chat_service.send_message(conversation_id, request.prompt)
 
@@ -49,13 +49,15 @@ def set_mode(conversation_id: str, request: ModeRequest):
 
     return {"message": "Mode changed successfully"}
 
-
 @router.patch("/{conversation_id}/model")
 def update_model(conversation_id: str, request: ModelRequest):
-    success = chat_service.set_model(conversation_id, request.model)
+    result = chat_service.set_model(conversation_id, request.model)
 
-    if not success:
-        raise HTTPException(status_code=404, detail="Model not found")
+    if result == "not_found":
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    if result == "invalid_model":
+        raise HTTPException(status_code=400, detail="Model not installed")
 
     return {"message": "Model updated successfully"}
 
@@ -76,3 +78,4 @@ def delete_conversation(conversation_id: str):
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     return {"message": "Conversation deleted successfully"}
+
