@@ -38,13 +38,13 @@ class ChatService:
         conversation = self.manager.load_conversation(conversation_id)
 
         if conversation is None:
-            return None
+            return "not_found"
 
         self.ai.load_conversation(conversation)
         answer = self.ai.chat(prompt)
 
         if answer is None:
-            return None
+            return "ollama_unavailable"
 
         conversation["messages"] = self.ai.messages
 

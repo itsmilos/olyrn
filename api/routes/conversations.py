@@ -34,8 +34,11 @@ def get_conversation(conversation_id):
 def send_message(conversation_id: str, request: MessageRequest):
     answer = chat_service.send_message(conversation_id, request.prompt)
 
-    if answer is None:
-        raise HTTPException(status_code=404, detail="Can not send message")
+    if answer == "not_found":
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    if answer == "ollama_unavailable":
+        raise HTTPException(status_code=503, detail="Ollama service unavailable")
 
     return {"answer": answer}
 
