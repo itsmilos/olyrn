@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from api.dependencies import chat_service
 from api.schemas import MessageRequest, ModeRequest, ModelRequest, ConversationResponse, MessageResponse, ModelsResponse
 
@@ -7,7 +7,7 @@ router = APIRouter(
     tags=["conversations"],
 )
 
-@router.post("/", response_model=ConversationResponse)
+@router.post("/", response_model=ConversationResponse, status_code=201)
 def create_conversation():
     conversation = chat_service.create_conversation()
     return conversation
@@ -73,12 +73,12 @@ def clear_history(conversation_id: str):
 
     return {"message": "History cleared successfully"}
 
-@router.delete("/{conversation_id}")
+@router.delete("/{conversation_id}", status_code=204, response_class=Response)
 def delete_conversation(conversation_id: str):
     success = chat_service.delete_conversation(conversation_id)
 
     if not success:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
-    return {"message": "Conversation deleted successfully"}
+
 
