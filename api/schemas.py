@@ -1,14 +1,18 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Literal
 
 class MessageRequest(BaseModel):
-    prompt: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    prompt: str = Field(min_length=1, max_length=5000)
 
 class ModeRequest(BaseModel):
     mode: Literal["/software", "/tutor", "/creative", "/default"]
 
 class ModelRequest(BaseModel):
-    model: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    model: str = Field(min_length=1, max_length=100)
 
 class MessageItem(BaseModel):
     role: str
