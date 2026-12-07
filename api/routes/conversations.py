@@ -49,7 +49,14 @@ def set_mode(conversation_id: str, request: ModeRequest):
 
     return {"message": "Mode changed successfully"}
 
-@router.patch("/{conversation_id}/model")
+@router.patch(
+    "/{conversation_id}/model",
+    responses={
+        400: {"description": "Model not installed"},
+        404: {"description": "Conversation not found"},
+        503: {"description": "Ollama service unavailable"},
+    }
+)
 def update_model(conversation_id: str, request: ModelRequest):
     result = chat_service.set_model(conversation_id, request.model)
 
