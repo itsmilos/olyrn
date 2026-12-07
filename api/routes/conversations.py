@@ -42,7 +42,7 @@ def send_message(conversation_id: str, request: MessageRequest):
 
     return {"answer": answer}
 
-@router.patch("{conversation_id}/mode")
+@router.patch("/{conversation_id}/mode")
 def set_mode(conversation_id: str, request: ModeRequest):
     success = chat_service.set_mode(conversation_id, request.mode)
 
