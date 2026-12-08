@@ -3,34 +3,24 @@ from conversation_manager import ConversationManager
 
 class ChatService:
     def __init__(self):
-        self.ai = LocalAI()
         self.manager = ConversationManager()
-        self.current_conversation = None
-
-
 
     def create_conversation(self):
+        ai = LocalAI()
         conversation = self.manager.create_conversation(
-            self.ai.model,
-            self.ai.mode,
+            ai.model,
+            ai.mode,
         )
-
-        self.current_conversation = conversation
 
         self.manager.save_conversation(conversation)
 
         return conversation
-
 
     def load_conversation(self, conversation_id):
         conversation = self.manager.load_conversation(conversation_id)
 
         if conversation is None:
             return False
-
-        self.ai.load_conversation(conversation)
-
-        self.current_conversation = conversation
 
         return True
 
@@ -40,13 +30,15 @@ class ChatService:
         if conversation is None:
             return "not_found"
 
-        self.ai.load_conversation(conversation)
-        answer = self.ai.chat(prompt)
+        ai = LocalAI()
+        ai.load_conversation(conversation)
+
+        answer = ai.chat(prompt)
 
         if answer is None:
             return "ollama_unavailable"
 
-        conversation["messages"] = self.ai.messages
+        conversation["messages"] = ai.messages
 
         self.manager.save_conversation(conversation)
 
@@ -59,11 +51,13 @@ class ChatService:
         if conversation is None:
             return False
 
-        self.ai.load_conversation(conversation)
-        self.ai.set_mode(mode)
+        ai = LocalAI()
+        ai.load_conversation(conversation)
 
-        conversation["mode"] = self.ai.mode
-        conversation["messages"] = self.ai.messages
+        ai.set_mode(mode)
+
+        conversation["mode"] = ai.mode
+        conversation["messages"] = ai.messages
 
         self.manager.save_conversation(conversation)
 
@@ -76,14 +70,15 @@ class ChatService:
         if conversation is None:
             return "not_found"
 
-        self.ai.load_conversation(conversation)
+        ai = LocalAI()
+        ai.load_conversation(conversation)
 
-        result = self.ai.set_model(model)
+        result = ai.set_model(model)
 
         if result != "success":
             return result
 
-        conversation["model"] = self.ai.model
+        conversation["model"] = ai.model
         self.manager.save_conversation(conversation)
 
         return "success"
@@ -95,10 +90,11 @@ class ChatService:
         if conversation is None:
             return False
 
-        self.ai.load_conversation(conversation)
-        self.ai.clear_history()
+        ai = LocalAI()
+        ai.load_conversation(conversation)
+        ai.clear_history()
 
-        conversation["messages"] = self.ai.messages
+        conversation["messages"] = ai.messages
 
         self.manager.save_conversation(conversation)
 
@@ -111,7 +107,8 @@ class ChatService:
         return self.manager.load_conversation(conversation_id)
 
     def get_models(self):
-        return self.ai.get_models()
+        ai = LocalAI()
+        return ai.get_models()
 
     def delete_conversation(self, conversation_id):
        return self.manager.delete_conversation(conversation_id)

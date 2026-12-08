@@ -19,7 +19,15 @@ def list_conversations():
 
 @router.get("/models", response_model=ModelsResponse)
 def get_models():
-    return {"models": chat_service.get_models()}
+    models = chat_service.get_models()
+
+    if models is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Ollama service unavailable"
+        )
+
+    return {"models": models}
 
 @router.get("/{conversation_id}", response_model=ConversationResponse)
 def get_conversation(conversation_id):

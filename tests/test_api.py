@@ -83,6 +83,16 @@ def test_get_models(mock_service):
         "models": [{"name": "qwen3:4b"}]
     }
 
+def test_get_models_ollama_unavailable(mock_service):
+    mock_service.get_models.return_value = None
+
+    response = client.get("/conversations/models")
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "Ollama service unavailable"
+    }
+
 
 def test_send_message(mock_service):
     mock_service.send_message.return_value = "Hello!"

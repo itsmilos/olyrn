@@ -32,7 +32,6 @@ def test_create_conversation(chat_service):
     assert conversation is not None
     assert conversation["model"] == "qwen3:4b"
     assert conversation["mode"] == "/default"
-    assert service.current_conversation == conversation
 
     saved = service.manager.load_conversation(conversation["id"])
     assert saved is not None
@@ -49,8 +48,6 @@ def test_load_conversation(chat_service):
     result = service.load_conversation(conversation["id"])
 
     assert result is True
-    assert service.current_conversation == conversation
-    mock_ai.load_conversation.assert_called_once_with(conversation)
 
 
 def test_load_nonexistent_conversation(chat_service):
@@ -288,3 +285,38 @@ def test_delete_nonexistent_conversation(chat_service):
     result = service.delete_conversation("nonexistent-id")
 
     assert result is False
+
+def test_each_operation_uses_new_local_ai_instance(tmp_path, monkeypatch):
+    first_ai = MagicMock()
+    second_ai = MagicMock()
+
+    first_ai.model = "qwen3:4b"
+    first_ai.mode = "/default"
+
+    second_ai.chat.return_value = "Hello!"
+    second_ai.messages = [
+        {"role": "system", "content": "System prompt"},
+        {"role": "user", "content": "Hi"},
+        {"role": "assistant", "content": "Hello!"},
+    ]
+
+    mock_local_ai = MagicMock(
+        side_effect=[first_ai, second_ai]
+    )
+
+    monkeypatch.setattr(
+        "services.chat_service.LocalAI",
+        mock_local_ai
+    )
+
+    service = ChatService()
+    service.manager.data_dir = tmp_path
+
+    conversation = service.create_conversation()
+
+    answer = service.send_message(conversation["id"], "Hi")
+
+    assert answer == "Hello!"
+    assert mock_local_ai.call_count == 2
+
+    assert first_ai is not second_ai
