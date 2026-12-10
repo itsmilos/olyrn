@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field, ConfigDict
+from datetime import datetime
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import Literal
 
 class MessageRequest(BaseModel):
@@ -34,3 +35,24 @@ class ModelItem(BaseModel):
 
 class ModelsResponse(BaseModel):
     models: list[ModelItem]
+
+class UserCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=50)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    username: str
+    email: EmailStr
+    created_at: datetime
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str

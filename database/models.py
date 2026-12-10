@@ -40,6 +40,8 @@ class User(Base):
         nullable=False,
     )
 
+    is_verified: Mapped[bool] = mapped_column(nullable=False, default=False)
+
 class Conversation(Base):
     __tablename__ = "conversations"
 
@@ -102,4 +104,25 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
+    )
+
+class VerificationCode(Base):
+    __tablename__ = "verification_codes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id"),
+        nullable=False,
+    )
+    hashed_code: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    purpose: Mapped[str] = mapped_column(String(20), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
     )

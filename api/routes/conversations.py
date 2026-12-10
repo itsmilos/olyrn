@@ -1,11 +1,19 @@
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response, Depends
 from api.dependencies import chat_service
 from api.schemas import MessageRequest, ModeRequest, ModelRequest, ConversationResponse, MessageResponse, ModelsResponse
+from sqlalchemy.orm import Session
+from api.dependencies import get_db
+from sqlalchemy import text
 
 router = APIRouter(
     prefix="/conversations",
     tags=["conversations"],
 )
+
+@router.get("/db-test")
+def test_database(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"database": "connected"}
 
 @router.post("/", response_model=ConversationResponse, status_code=201)
 def create_conversation():
