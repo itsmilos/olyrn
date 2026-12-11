@@ -5,7 +5,6 @@ import pytest
 
 from services.chat_service import ChatService
 
-
 @pytest.fixture
 def chat_service(tmp_path, monkeypatch):
     mock_ai = MagicMock()
@@ -23,7 +22,6 @@ def chat_service(tmp_path, monkeypatch):
 
     return service, mock_ai
 
-
 def test_create_conversation(chat_service):
     service, mock_ai = chat_service
 
@@ -35,7 +33,6 @@ def test_create_conversation(chat_service):
 
     saved = service.manager.load_conversation(conversation["id"])
     assert saved is not None
-
 
 def test_load_conversation(chat_service):
     service, mock_ai = chat_service
@@ -49,7 +46,6 @@ def test_load_conversation(chat_service):
 
     assert result is True
 
-
 def test_load_nonexistent_conversation(chat_service):
     service, mock_ai = chat_service
 
@@ -57,7 +53,6 @@ def test_load_nonexistent_conversation(chat_service):
 
     assert result is False
     mock_ai.load_conversation.assert_not_called()
-
 
 def test_send_message(chat_service):
     service, mock_ai = chat_service
@@ -82,7 +77,6 @@ def test_send_message(chat_service):
     saved = service.manager.load_conversation(conversation["id"])
     assert saved["messages"] == mock_ai.messages
 
-
 def test_send_message_nonexistent_conversation(chat_service):
     service, mock_ai = chat_service
 
@@ -106,7 +100,6 @@ def test_send_message_ollama_unavailable(chat_service):
 
     assert result == "ollama_unavailable"
 
-
 def test_set_mode(chat_service):
     service, mock_ai = chat_service
 
@@ -129,7 +122,6 @@ def test_set_mode(chat_service):
     assert saved["mode"] == "/tutor"
     assert saved["messages"] == mock_ai.messages
 
-
 def test_set_mode_nonexistent_conversation(chat_service):
     service, mock_ai = chat_service
 
@@ -137,7 +129,6 @@ def test_set_mode_nonexistent_conversation(chat_service):
 
     assert result is False
     mock_ai.set_mode.assert_not_called()
-
 
 def test_set_model(chat_service):
     service, mock_ai = chat_service
@@ -158,7 +149,6 @@ def test_set_model(chat_service):
     saved = service.manager.load_conversation(conversation["id"])
     assert saved["model"] == "qwen3:8b"
 
-
 def test_set_model_invalid_model(chat_service):
     service, mock_ai = chat_service
 
@@ -176,7 +166,6 @@ def test_set_model_invalid_model(chat_service):
     saved = service.manager.load_conversation(conversation["id"])
     assert saved["model"] == "qwen3:4b"
 
-
 def test_set_model_nonexistent_conversation(chat_service):
     service, mock_ai = chat_service
 
@@ -184,7 +173,6 @@ def test_set_model_nonexistent_conversation(chat_service):
 
     assert result == "not_found"
     mock_ai.set_model.assert_not_called()
-
 
 def test_clear_history(chat_service):
     service, mock_ai = chat_service
@@ -206,7 +194,6 @@ def test_clear_history(chat_service):
     saved = service.manager.load_conversation(conversation["id"])
     assert saved["messages"] == mock_ai.messages
 
-
 def test_clear_history_nonexistent_conversation(chat_service):
     service, mock_ai = chat_service
 
@@ -214,7 +201,6 @@ def test_clear_history_nonexistent_conversation(chat_service):
 
     assert result is False
     mock_ai.clear_history.assert_not_called()
-
 
 def test_list_conversations(chat_service):
     service, mock_ai = chat_service
@@ -229,7 +215,6 @@ def test_list_conversations(chat_service):
 
     assert len(conversations) == 2
 
-
 def test_get_conversation(chat_service):
     service, mock_ai = chat_service
 
@@ -242,14 +227,12 @@ def test_get_conversation(chat_service):
 
     assert result["id"] == conversation["id"]
 
-
 def test_get_nonexistent_conversation(chat_service):
     service, mock_ai = chat_service
 
     result = service.get_conversation("nonexistent-id")
 
     assert result is None
-
 
 def test_get_models(chat_service):
     service, mock_ai = chat_service
@@ -264,7 +247,6 @@ def test_get_models(chat_service):
     assert len(result) == 2
     mock_ai.get_models.assert_called_once()
 
-
 def test_delete_conversation(chat_service):
     service, mock_ai = chat_service
 
@@ -277,7 +259,6 @@ def test_delete_conversation(chat_service):
 
     assert result is True
     assert service.manager.load_conversation(conversation["id"]) is None
-
 
 def test_delete_nonexistent_conversation(chat_service):
     service, mock_ai = chat_service
