@@ -41,6 +41,7 @@ class User(Base):
     is_verified: Mapped[bool] = mapped_column(nullable=False, default=False)
 
     conversations: Mapped[list["Conversation"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    verification_codes: Mapped[list["VerificationCode"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 class Conversation(Base):
     __tablename__ = "conversations"
@@ -118,6 +119,7 @@ class VerificationCode(Base):
     __tablename__ = "verification_codes"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user: Mapped["User"] = relationship(back_populates="verification_codes")
     user_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("users.id"),
