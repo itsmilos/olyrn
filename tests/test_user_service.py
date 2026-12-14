@@ -136,3 +136,45 @@ def test_create_user_commit_failure(user_service):
         )
 
     mock_db.rollback.assert_called_once()
+
+
+@patch("services.user_service.verify_password")
+def test_authenticate_user_success(mock_verify, user_service):
+    service, mock_db = user_service
+
+    mock_user = MagicMock()
+    mock_user.hashed_password = "hashed_password"
+
+    service.get_user_by_email = MagicMock(return_value=mock_user)
+    mock_verify.return_value = True
+
+    result = service.authenticate_user("test@test.com", "password123")
+
+    assert result == mock_user
+    mock_verify.assert_called_once_with("password123", "hashed_password")
+
+
+@patch("services.user_service.verify_password")
+def test_authenticate_user_wrong_password(mock_verify, user_service):
+    service, mock_db = user_service
+
+    mock_user = MagicMock()
+    mock_user.hashed_password = "hashed_password"
+
+    service.get_user_by_email = MagicMock(return_value=mock_user)
+    mock_verify.return_value = False
+
+    result = service.authenticate_user("test@test.com", "wrongpassword")
+
+    assert result is None
+
+
+def test_authenticate_user_nonexistent_user(user_service):
+    service, mock_db = user_service
+
+    service.get_user_by_email = MagicMock(return_value=None)
+
+    result = service.authenticate_user("unknown@test.com", "password123")
+
+    assert result is None
+

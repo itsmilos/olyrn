@@ -1,7 +1,8 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from database.models import User
-from auth.security import hash_password
+from auth.security import hash_password, verify_password
+
 
 class UserService:
     def __init__(self, db: Session):
@@ -34,3 +35,21 @@ class UserService:
             raise
         self.db.refresh(user)
         return user
+
+    def authenticate_user(self, email: str, password: str):
+        user = self.get_user_by_email(email)
+
+        if user:
+            is_valid = verify_password(password, user.hashed_password)
+
+            if not is_valid:
+                return None
+
+            return user
+
+        return None
+
+    def get_user_by_id(self, user_id: int):
+        stmt = select(User).where(User.id == user_id)
+        result = self.db.execute(stmt)
+        return result.scalar_one_or_none()

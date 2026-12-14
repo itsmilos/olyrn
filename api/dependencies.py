@@ -1,7 +1,15 @@
 from services.chat_service import ChatService
 from database.connection import SessionLocal
+from fastapi import Depends, HTTPException
+from fastapi.security import OAuth2PasswordBearer
+import jwt
+from auth.tokens import decode_access_token
+from services.user_service import UserService
+from sqlalchemy.orm import Session
+
 
 chat_service = ChatService()
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 def get_db():
     db = SessionLocal()
@@ -9,3 +17,27 @@ def get_db():
         yield db
     finally:
         db.close()
+
+def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    credentials_exception = HTTPException(
+        status_code=401,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    try:
+        payload = decode_access_token(token)
+        user_id = payload.get("sub")
+
+        if user_id is None:
+            raise credentials_exception
+
+    except jwt.InvalidTokenError:
+        raise credentials_exception
+
+    user = UserService(db).get_user_by_id(user_id)
+
+    if user is None:
+        raise credentials_exception
+
+    return user
