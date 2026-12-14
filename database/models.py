@@ -1,9 +1,7 @@
 import uuid
 from datetime import datetime, timezone
-
 from sqlalchemy import String, DateTime, ForeignKey, Integer, Text
-from sqlalchemy.orm import Mapped, mapped_column
-
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from database.connection import Base
 
 
@@ -42,6 +40,8 @@ class User(Base):
 
     is_verified: Mapped[bool] = mapped_column(nullable=False, default=False)
 
+    conversations: Mapped[list["Conversation"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
 class Conversation(Base):
     __tablename__ = "conversations"
 
@@ -55,6 +55,10 @@ class Conversation(Base):
         String(36),
         ForeignKey("users.id"),
         nullable=False,
+    )
+
+    user: Mapped["User"] = relationship(
+        back_populates="conversations",
     )
 
     model: Mapped[str] = mapped_column(
@@ -80,6 +84,8 @@ class Conversation(Base):
         nullable=False,
     )
 
+    messages: Mapped[list["Message"]] = relationship(back_populates="conversation", cascade="all, delete-orphan")
+
 class Message(Base):
     __tablename__ = "messages"
 
@@ -90,6 +96,8 @@ class Message(Base):
         ForeignKey("conversations.id"),
         nullable=False,
     )
+
+    conversation: Mapped["Conversation"] = relationship(back_populates="messages")
 
     role: Mapped[str] = mapped_column(
         String(20),
