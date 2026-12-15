@@ -16,13 +16,19 @@ class ModelRequest(BaseModel):
     model: str = Field(min_length=1, max_length=100)
 
 class MessageItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     role: str
     content: str
+    created_at: datetime
+
 
 class ConversationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
-    created_at: str
-    updated_at: str
+    created_at: datetime
+    updated_at: datetime
     model: str
     mode: str
     messages: list[MessageItem]
