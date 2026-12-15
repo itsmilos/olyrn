@@ -6,9 +6,8 @@ import jwt
 from auth.tokens import decode_access_token
 from services.user_service import UserService
 from sqlalchemy.orm import Session
+from services.conversation_service import ConversationService
 
-
-chat_service = ChatService()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 def get_db():
@@ -17,6 +16,12 @@ def get_db():
         yield db
     finally:
         db.close()
+
+def get_conversation_service(db: Session = Depends(get_db)):
+    return ConversationService(db)
+
+def get_chat_service():
+    return ChatService()
 
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
     credentials_exception = HTTPException(

@@ -1,5 +1,5 @@
 from unittest.mock import MagicMock
-
+from datetime import datetime, timezone
 from database.models import User, Conversation, Message
 from services.conversation_service import ConversationService
 
@@ -197,7 +197,11 @@ def test_add_message():
         mode="/default",
     )
 
+    conversation.updated_at = datetime.now(timezone.utc)
+
     service.get_conversation = MagicMock(return_value=conversation)
+
+    old_updated_at = conversation.updated_at
 
     result = service.add_message(
         conversation_id="conversation-123",
@@ -210,6 +214,7 @@ def test_add_message():
     assert result.conversation_id == conversation.id
     assert result.role == "user"
     assert result.content == "Hello OLYRN!"
+    assert conversation.updated_at > old_updated_at
 
     db.add.assert_called_once_with(result)
     db.commit.assert_called_once()

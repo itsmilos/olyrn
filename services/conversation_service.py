@@ -1,6 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from datetime import datetime, timezone
 from database.models import Conversation, Message
 
 class ConversationService:
@@ -94,6 +94,8 @@ class ConversationService:
         )
 
         self.db.add(message)
+        conversation.updated_at = datetime.now(timezone.utc)
+
         self.db.commit()
         self.db.refresh(message)
 

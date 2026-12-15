@@ -1,18 +1,44 @@
 
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
 import pytest
 from fastapi.testclient import TestClient
-from unittest.mock import patch
 
 from api.main import app
+from api.dependencies import (
+    get_conversation_service,
+    get_chat_service,
+    get_current_user,
+)
 
 
 client = TestClient(app)
 
 
 @pytest.fixture
-def mock_service():
-    with patch("api.routes.conversations.chat_service") as service:
-        yield service
+def mock_services():
+    conversation_service = MagicMock()
+    chat_service = MagicMock()
+
+    current_user = SimpleNamespace(id="test-user-id")
+
+    app.dependency_overrides[get_conversation_service] = (
+        lambda: conversation_service
+    )
+    app.dependency_overrides[get_chat_service] = (
+        lambda: chat_service
+    )
+    app.dependency_overrides[get_current_user] = (
+        lambda: current_user
+    )
+
+    yield {
+        "conversation": conversation_service,
+        "chat": chat_service,
+    }
+
+    app.dependency_overrides.clear()
 
 
 def test_health_check():
@@ -22,57 +48,80 @@ def test_health_check():
     assert response.json() == {"status": "healthy"}
 
 
-def test_create_conversation(mock_service):
-    mock_service.create_conversation.return_value = {
-        "id": "test-id",
-        "created_at": "2026-12-07T12:00:00",
-        "updated_at": "2026-12-07T12:00:00",
-        "model": "qwen3:4b",
-        "mode": "/default",
-        "messages": [],
-    }
+def test_create_conversation(mock_services):
+    conversation = SimpleNamespace(
+        id="test-id",
+        created_at="2026-12-07T12:00:00",
+        updated_at="2026-12-07T12:00:00",
+        model="qwen3:4b",
+        mode="/default",
+        messages=[],
+    )
+
+    mock_services["conversation"].create_conversation.return_value = conversation
 
     response = client.post("/conversations/")
 
     assert response.status_code == 201
     assert response.json()["id"] == "test-id"
 
+    mock_services["conversation"].create_conversation.assert_called_once_with(
+        user_id="test-user-id",
+        model="qwen3:4b",
+        mode="/default",
+    )
 
-def test_list_conversations(mock_service):
-    mock_service.list_conversations.return_value = []
+
+def test_list_conversations(mock_services):
+    mock_services["conversation"].get_user_conversations.return_value = []
 
     response = client.get("/conversations/")
 
     assert response.status_code == 200
     assert response.json() == []
 
+    mock_services["conversation"].get_user_conversations.assert_called_once_with(
+        user_id="test-user-id"
+    )
 
-def test_get_conversation(mock_service):
-    mock_service.get_conversation.return_value = {
-        "id": "test-id",
-        "created_at": "2026-12-07T12:00:00",
-        "updated_at": "2026-12-07T12:00:00",
-        "model": "qwen3:4b",
-        "mode": "/default",
-        "messages": [],
-    }
+
+def test_get_conversation(mock_services):
+    conversation = SimpleNamespace(
+        id="test-id",
+        created_at="2026-12-07T12:00:00",
+        updated_at="2026-12-07T12:00:00",
+        model="qwen3:4b",
+        mode="/default",
+        messages=[],
+    )
+
+    mock_services["conversation"].get_conversation.return_value = conversation
+    mock_services["conversation"].get_conversation_messages.return_value = []
 
     response = client.get("/conversations/test-id")
 
     assert response.status_code == 200
     assert response.json()["id"] == "test-id"
 
+    mock_services["conversation"].get_conversation.assert_called_once_with(
+        conversation_id="test-id",
+        user_id="test-user-id",
+    )
 
-def test_get_nonexistent_conversation(mock_service):
-    mock_service.get_conversation.return_value = None
+
+def test_get_nonexistent_conversation(mock_services):
+    mock_services["conversation"].get_conversation.return_value = None
 
     response = client.get("/conversations/nonexistent")
 
     assert response.status_code == 404
+    assert response.json() == {
+        "detail": "Conversation not found"
+    }
 
 
-def test_get_models(mock_service):
-    mock_service.get_models.return_value = [
+def test_get_models(mock_services):
+    mock_services["chat"].get_models.return_value = [
         {"name": "qwen3:4b"}
     ]
 
@@ -83,8 +132,11 @@ def test_get_models(mock_service):
         "models": [{"name": "qwen3:4b"}]
     }
 
-def test_get_models_ollama_unavailable(mock_service):
-    mock_service.get_models.return_value = None
+    mock_services["chat"].get_models.assert_called_once()
+
+
+def test_get_models_ollama_unavailable(mock_services):
+    mock_services["chat"].get_models.return_value = None
 
     response = client.get("/conversations/models")
 
@@ -94,8 +146,16 @@ def test_get_models_ollama_unavailable(mock_service):
     }
 
 
-def test_send_message(mock_service):
-    mock_service.send_message.return_value = "Hello!"
+def test_send_message(mock_services):
+    conversation = SimpleNamespace(
+        id="test-id",
+        model="qwen3:4b",
+        mode="/default",
+    )
+
+    mock_services["conversation"].get_conversation.return_value = conversation
+    mock_services["conversation"].get_conversation_messages.return_value = []
+    mock_services["chat"].send_message.return_value = "Hello!"
 
     response = client.post(
         "/conversations/test-id/messages",
@@ -105,9 +165,18 @@ def test_send_message(mock_service):
     assert response.status_code == 200
     assert response.json() == {"answer": "Hello!"}
 
+    mock_services["chat"].send_message.assert_called_once_with(
+        model="qwen3:4b",
+        mode="/default",
+        messages=[],
+        prompt="Hello",
+    )
 
-def test_send_message_nonexistent_conversation(mock_service):
-    mock_service.send_message.return_value = "not_found"
+    assert mock_services["conversation"].add_message.call_count == 2
+
+
+def test_send_message_nonexistent_conversation(mock_services):
+    mock_services["conversation"].get_conversation.return_value = None
 
     response = client.post(
         "/conversations/test-id/messages",
@@ -117,8 +186,16 @@ def test_send_message_nonexistent_conversation(mock_service):
     assert response.status_code == 404
 
 
-def test_send_message_ollama_unavailable(mock_service):
-    mock_service.send_message.return_value = "ollama_unavailable"
+def test_send_message_ollama_unavailable(mock_services):
+    conversation = SimpleNamespace(
+        id="test-id",
+        model="qwen3:4b",
+        mode="/default",
+    )
+
+    mock_services["conversation"].get_conversation.return_value = conversation
+    mock_services["conversation"].get_conversation_messages.return_value = []
+    mock_services["chat"].send_message.return_value = "ollama_unavailable"
 
     response = client.post(
         "/conversations/test-id/messages",
@@ -126,9 +203,10 @@ def test_send_message_ollama_unavailable(mock_service):
     )
 
     assert response.status_code == 503
+    mock_services["conversation"].add_message.assert_not_called()
 
 
-def test_send_message_empty_prompt():
+def test_send_message_empty_prompt(mock_services):
     response = client.post(
         "/conversations/test-id/messages",
         json={"prompt": "   "},
@@ -137,8 +215,11 @@ def test_send_message_empty_prompt():
     assert response.status_code == 422
 
 
-def test_set_mode(mock_service):
-    mock_service.set_mode.return_value = True
+def test_set_mode(mock_services):
+    conversation = SimpleNamespace(id="test-id")
+
+    mock_services["conversation"].get_conversation.return_value = conversation
+    mock_services["conversation"].update_conversation.return_value = conversation
 
     response = client.patch(
         "/conversations/test-id/mode",
@@ -151,8 +232,8 @@ def test_set_mode(mock_service):
     }
 
 
-def test_set_mode_nonexistent_conversation(mock_service):
-    mock_service.set_mode.return_value = False
+def test_set_mode_nonexistent_conversation(mock_services):
+    mock_services["conversation"].update_conversation.return_value = None
 
     response = client.patch(
         "/conversations/test-id/mode",
@@ -160,9 +241,12 @@ def test_set_mode_nonexistent_conversation(mock_service):
     )
 
     assert response.status_code == 404
+    assert response.json() == {
+        "detail": "Conversation not found"
+    }
 
 
-def test_set_mode_invalid_value():
+def test_set_mode_invalid_value(mock_services):
     response = client.patch(
         "/conversations/test-id/mode",
         json={"mode": "/invalid"},
@@ -171,8 +255,11 @@ def test_set_mode_invalid_value():
     assert response.status_code == 422
 
 
-def test_set_model(mock_service):
-    mock_service.set_model.return_value = "success"
+def test_set_model(mock_services):
+    conversation = SimpleNamespace(id="test-id")
+
+    mock_services["conversation"].get_conversation.return_value = conversation
+    mock_services["chat"].validate_model.return_value = "success"
 
     response = client.patch(
         "/conversations/test-id/model",
@@ -181,9 +268,19 @@ def test_set_model(mock_service):
 
     assert response.status_code == 200
 
+    mock_services["chat"].validate_model.assert_called_once_with("qwen3:4b")
+    mock_services["conversation"].update_conversation.assert_called_once_with(
+        conversation_id="test-id",
+        user_id="test-user-id",
+        model="qwen3:4b",
+    )
 
-def test_set_model_invalid_model(mock_service):
-    mock_service.set_model.return_value = "invalid_model"
+
+def test_set_model_invalid_model(mock_services):
+    conversation = SimpleNamespace(id="test-id")
+
+    mock_services["conversation"].get_conversation.return_value = conversation
+    mock_services["chat"].validate_model.return_value = "invalid_model"
 
     response = client.patch(
         "/conversations/test-id/model",
@@ -193,8 +290,11 @@ def test_set_model_invalid_model(mock_service):
     assert response.status_code == 400
 
 
-def test_set_model_ollama_unavailable(mock_service):
-    mock_service.set_model.return_value = "ollama_unavailable"
+def test_set_model_ollama_unavailable(mock_services):
+    conversation = SimpleNamespace(id="test-id")
+
+    mock_services["conversation"].get_conversation.return_value = conversation
+    mock_services["chat"].validate_model.return_value = "ollama_unavailable"
 
     response = client.patch(
         "/conversations/test-id/model",
@@ -204,8 +304,8 @@ def test_set_model_ollama_unavailable(mock_service):
     assert response.status_code == 503
 
 
-def test_set_model_nonexistent_conversation(mock_service):
-    mock_service.set_model.return_value = "not_found"
+def test_set_model_nonexistent_conversation(mock_services):
+    mock_services["conversation"].get_conversation.return_value = None
 
     response = client.patch(
         "/conversations/test-id/model",
@@ -213,10 +313,11 @@ def test_set_model_nonexistent_conversation(mock_service):
     )
 
     assert response.status_code == 404
+    mock_services["chat"].validate_model.assert_not_called()
 
 
-def test_clear_history(mock_service):
-    mock_service.clear_history.return_value = True
+def test_clear_history(mock_services):
+    mock_services["conversation"].clear_conversation_messages.return_value = True
 
     response = client.delete(
         "/conversations/test-id/messages"
@@ -225,8 +326,8 @@ def test_clear_history(mock_service):
     assert response.status_code == 200
 
 
-def test_clear_history_nonexistent_conversation(mock_service):
-    mock_service.clear_history.return_value = False
+def test_clear_history_nonexistent_conversation(mock_services):
+    mock_services["conversation"].clear_conversation_messages.return_value = False
 
     response = client.delete(
         "/conversations/test-id/messages"
@@ -235,8 +336,8 @@ def test_clear_history_nonexistent_conversation(mock_service):
     assert response.status_code == 404
 
 
-def test_delete_conversation(mock_service):
-    mock_service.delete_conversation.return_value = True
+def test_delete_conversation(mock_services):
+    mock_services["conversation"].delete_conversation.return_value = True
 
     response = client.delete("/conversations/test-id")
 
@@ -244,8 +345,8 @@ def test_delete_conversation(mock_service):
     assert response.content == b""
 
 
-def test_delete_nonexistent_conversation(mock_service):
-    mock_service.delete_conversation.return_value = False
+def test_delete_nonexistent_conversation(mock_services):
+    mock_services["conversation"].delete_conversation.return_value = False
 
     response = client.delete("/conversations/test-id")
 
