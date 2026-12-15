@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from database.models import Conversation
+from database.models import Conversation, Message
 
 class ConversationService:
     def __init__(self, db: Session):
@@ -74,3 +74,55 @@ class ConversationService:
         self.db.refresh(conversation)
 
         return conversation
+
+    def add_message(
+            self,
+            conversation_id: str,
+            user_id: str,
+            role: str,
+            content: str,
+    ):
+        conversation = self.get_conversation(conversation_id, user_id)
+
+        if conversation is None:
+            return None
+
+        message = Message(
+            conversation_id=conversation.id,
+            role=role,
+            content=content,
+        )
+
+        self.db.add(message)
+        self.db.commit()
+        self.db.refresh(message)
+
+        return message
+
+    def get_conversation_messages(self, conversation_id: str, user_id: str):
+        conversation = self.get_conversation(conversation_id, user_id)
+
+        if conversation is None:
+            return None
+
+        stmt = (
+            select(Message)
+            .where(Message.conversation_id == conversation_id)
+            .order_by(Message.created_at.asc())
+        )
+
+        result = self.db.execute(stmt)
+
+        return result.scalars().all()
+
+    def clear_conversation_messages(self, conversation_id: str, user_id: str):
+        conversation = self.get_conversation(conversation_id, user_id)
+
+        if conversation is None:
+            return False
+
+        conversation.messages.clear()
+
+        self.db.commit()
+
+        return True

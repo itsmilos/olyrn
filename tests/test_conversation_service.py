@@ -1,6 +1,6 @@
 from unittest.mock import MagicMock
 
-from database.models import User, Conversation
+from database.models import User, Conversation, Message
 from services.conversation_service import ConversationService
 
 
@@ -186,3 +186,136 @@ def test_update_conversation_not_found():
     assert result is None
     db.commit.assert_not_called()
     db.refresh.assert_not_called()
+
+def test_add_message():
+    db = MagicMock()
+    service = ConversationService(db)
+
+    conversation = Conversation(
+        user_id="user-123",
+        model="qwen3:4b",
+        mode="/default",
+    )
+
+    service.get_conversation = MagicMock(return_value=conversation)
+
+    result = service.add_message(
+        conversation_id="conversation-123",
+        user_id="user-123",
+        role="user",
+        content="Hello OLYRN!",
+    )
+
+    assert isinstance(result, Message)
+    assert result.conversation_id == conversation.id
+    assert result.role == "user"
+    assert result.content == "Hello OLYRN!"
+
+    db.add.assert_called_once_with(result)
+    db.commit.assert_called_once()
+    db.refresh.assert_called_once_with(result)
+
+
+def test_add_message_not_owned_by_user():
+    db = MagicMock()
+    service = ConversationService(db)
+
+    service.get_conversation = MagicMock(return_value=None)
+
+    result = service.add_message(
+        conversation_id="conversation-123",
+        user_id="user-456",
+        role="user",
+        content="Unauthorized message",
+    )
+
+    assert result is None
+    db.add.assert_not_called()
+    db.commit.assert_not_called()
+
+def test_get_conversation_messages():
+    db = MagicMock()
+    service = ConversationService(db)
+
+    conversation = Conversation(
+        user_id="user-123",
+        model="qwen3:4b",
+        mode="/default",
+    )
+
+    messages = [
+        Message(role="user", content="Hello!"),
+        Message(role="assistant", content="Hi!"),
+    ]
+
+    service.get_conversation = MagicMock(return_value=conversation)
+
+    result_mock = MagicMock()
+    result_mock.scalars.return_value.all.return_value = messages
+    db.execute.return_value = result_mock
+
+    result = service.get_conversation_messages(
+        "conversation-123",
+        "user-123",
+    )
+
+    assert result == messages
+    assert len(result) == 2
+    db.execute.assert_called_once()
+
+
+def test_get_conversation_messages_not_owned_by_user():
+    db = MagicMock()
+    service = ConversationService(db)
+
+    service.get_conversation = MagicMock(return_value=None)
+
+    result = service.get_conversation_messages(
+        "conversation-123",
+        "user-456",
+    )
+
+    assert result is None
+    db.execute.assert_not_called()
+
+
+def test_clear_conversation_messages():
+    db = MagicMock()
+    service = ConversationService(db)
+
+    conversation = Conversation(
+        user_id="user-123",
+        model="qwen3:4b",
+        mode="/default",
+    )
+
+    conversation.messages = [
+        Message(role="user", content="Hello!"),
+        Message(role="assistant", content="Hi!"),
+    ]
+
+    service.get_conversation = MagicMock(return_value=conversation)
+
+    result = service.clear_conversation_messages(
+        "conversation-123",
+        "user-123",
+    )
+
+    assert result is True
+    assert len(conversation.messages) == 0
+    db.commit.assert_called_once()
+
+
+def test_clear_conversation_messages_not_owned_by_user():
+    db = MagicMock()
+    service = ConversationService(db)
+
+    service.get_conversation = MagicMock(return_value=None)
+
+    result = service.clear_conversation_messages(
+        "conversation-123",
+        "user-456",
+    )
+
+    assert result is False
+    db.commit.assert_not_called()
