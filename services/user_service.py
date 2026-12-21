@@ -53,3 +53,10 @@ class UserService:
         stmt = select(User).where(User.id == user_id)
         result = self.db.execute(stmt)
         return result.scalar_one_or_none()
+
+    def verify_user_email(self, user: User):
+        user.is_verified = True
+        self.db.commit()
+        self.db.refresh(user)
+
+        return user

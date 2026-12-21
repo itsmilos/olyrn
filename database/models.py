@@ -136,3 +136,8 @@ class VerificationCode(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+    failed_attempts: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )

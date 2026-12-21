@@ -178,3 +178,16 @@ def test_authenticate_user_nonexistent_user(user_service):
 
     assert result is None
 
+def test_verify_user_email(user_service):
+    service, mock_db = user_service
+
+    mock_user = MagicMock()
+    mock_user.is_verified = False
+
+    result = service.verify_user_email(mock_user)
+
+    assert result == mock_user
+    assert mock_user.is_verified is True
+
+    mock_db.commit.assert_called_once()
+    mock_db.refresh.assert_called_once_with(mock_user)
