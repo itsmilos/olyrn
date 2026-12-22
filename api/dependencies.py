@@ -34,7 +34,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         payload = decode_access_token(token)
         user_id = payload.get("sub")
 
-        if user_id is None:
+        if not isinstance(user_id, str) or not user_id:
             raise credentials_exception
 
     except jwt.InvalidTokenError:

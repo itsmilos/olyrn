@@ -49,7 +49,7 @@ class UserService:
 
         return None
 
-    def get_user_by_id(self, user_id: int):
+    def get_user_by_id(self, user_id: str):
         stmt = select(User).where(User.id == user_id)
         result = self.db.execute(stmt)
         return result.scalar_one_or_none()

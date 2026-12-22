@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import String, DateTime, ForeignKey, Integer, Text
+from sqlalchemy import String, DateTime, ForeignKey, Integer, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from database.connection import Base
 
@@ -117,6 +117,14 @@ class Message(Base):
 
 class VerificationCode(Base):
     __tablename__ = "verification_codes"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "purpose",
+            name="uq_verification_code_user_purpose",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user: Mapped["User"] = relationship(back_populates="verification_codes")

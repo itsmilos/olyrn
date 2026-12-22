@@ -18,7 +18,7 @@ class ModelRequest(BaseModel):
 class MessageItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    role: str
+    role: Literal["user", "assistant"]
     content: str
     created_at: datetime
 
@@ -43,6 +43,7 @@ class ModelsResponse(BaseModel):
     models: list[ModelItem]
 
 class UserCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     username: str = Field(min_length=3, max_length=50)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
@@ -61,7 +62,7 @@ class UserLogin(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
-    token_type: str
+    token_type: Literal["bearer"]
 
 class VerifyEmailRequest(BaseModel):
     email: EmailStr
