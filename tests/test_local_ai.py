@@ -774,3 +774,40 @@ def test_load_conversation_invalid_role():
         ai.load_conversation(conversation)
 
     assert ai.mode == "/default"
+
+def test_get_models_closes_response(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.json.return_value = {
+        "models": [{"name": "qwen3:4b"}]
+    }
+
+    monkeypatch.setattr(
+        "ai.requests.get",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    result = ai.get_models()
+
+    assert result == [{"name": "qwen3:4b"}]
+    mock_response.close.assert_called_once()
+
+
+def test_get_models_closes_response_on_http_error(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.raise_for_status.side_effect = (
+        requests.exceptions.HTTPError("500 Server Error")
+    )
+
+    monkeypatch.setattr(
+        "ai.requests.get",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    result = ai.get_models()
+
+    assert result is None
+    mock_response.close.assert_called_once()

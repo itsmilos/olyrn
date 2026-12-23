@@ -12,12 +12,15 @@ MODES = {
 
 class LocalAI:
     def __init__(self, model="qwen3:4b", mode="/default"):
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("Invalid model name.")
+
         self.model = model
         self.messages = []
         self.set_mode(mode)
 
     def set_mode(self, mode):
-        if mode not in MODES:
+        if not isinstance(mode, str) or mode not in MODES:
             raise ValueError(f"Unknown mode: {mode}")
 
         self.messages = [
@@ -26,9 +29,13 @@ class LocalAI:
                 "content": MODES[mode]
             }
         ]
+
         self.mode = mode
 
     def set_model(self, model):
+        if not isinstance(model, str) or not model.strip():
+            return "invalid_model"
+
         models = self.get_models()
 
         if models is None:
@@ -61,6 +68,9 @@ class LocalAI:
         self.messages = self.messages[:1]
 
     def chat(self, prompt):
+        if not isinstance(prompt, str) or not prompt.strip():
+            return None
+
         self.messages.append({
             "role": "user",
             "content": prompt,
@@ -156,9 +166,14 @@ class LocalAI:
 
         finally:
             if response is not None:
-                response.close()
+                try:
+                    response.close()
+                except requests.exceptions.RequestException:
+                    pass
 
     def get_models(self):
+        response = None
+
         try:
             response = requests.get(
                 "http://localhost:11434/api/tags",
@@ -212,6 +227,13 @@ class LocalAI:
             print(f"Invalid Ollama response: {e}")
             return None
 
+        finally:
+            if response is not None:
+                try:
+                    response.close()
+                except requests.exceptions.RequestException:
+                    pass
+
     def get_status(self):
         return {
             "model": self.model,
@@ -230,34 +252,41 @@ class LocalAI:
         if not isinstance(model, str) or not model.strip():
             raise ValueError("Invalid conversation model.")
 
-        if mode not in MODES:
+        if not isinstance(mode, str) or mode not in MODES:
             raise ValueError(f"Unknown mode: {mode}")
 
-        if not isinstance(messages, list):
+        if not isinstance(messages, list) or not messages:
             raise ValueError("Invalid conversation messages.")
 
-        if not messages:
-            raise ValueError("Conversation must contain at least one message.")
-
-        for message in messages:
+        for index, message in enumerate(messages):
             if not isinstance(message, dict):
                 raise ValueError("Invalid message structure.")
 
             role = message.get("role")
             content = message.get("content")
 
-            if role not in ("system", "user", "assistant"):
-                raise ValueError("Invalid message role.")
-
             if not isinstance(content, str):
                 raise ValueError("Invalid message content.")
 
-        if messages[0]["role"] != "system":
-            raise ValueError("Conversation must start with a system message.")
+            if index == 0:
+                if role != "system":
+                    raise ValueError(
+                        "Conversation must start with a system message."
+                    )
 
-        if messages[0]["content"] != MODES[mode]:
-            raise ValueError("System message does not match conversation mode.")
+                if content != MODES[mode]:
+                    raise ValueError(
+                        "System message does not match conversation mode."
+                    )
+
+            elif role not in ("user", "assistant"):
+                raise ValueError("Invalid message role.")
+
+            if index > 0 and messages[index - 1]["role"] == role:
+                raise ValueError(
+                    "Conversation messages must alternate between user and assistant."
+                )
 
         self.model = model
         self.mode = mode
-        self.messages = messages.copy()
+        self.messages = [message.copy() for message in messages]
