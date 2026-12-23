@@ -545,3 +545,104 @@ def test_chat_invalid_content_type(monkeypatch):
     assert answer is None
     assert len(ai.messages) == 1
     mock_response.close.assert_called_once()
+
+
+def test_get_models_missing_models_key(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.json.return_value = {"version": "1.0"}
+
+    monkeypatch.setattr(
+        "ai.requests.get",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    assert ai.get_models() is None
+
+
+def test_get_models_invalid_models_type(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.json.return_value = {"models": "qwen3:4b"}
+
+    monkeypatch.setattr(
+        "ai.requests.get",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    assert ai.get_models() is None
+
+
+def test_get_models_invalid_model_entry(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.json.return_value = {
+        "models": [
+            {"name": "qwen3:4b"},
+            "invalid-entry",
+        ]
+    }
+
+    monkeypatch.setattr(
+        "ai.requests.get",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    assert ai.get_models() is None
+
+
+def test_get_models_missing_model_name(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.json.return_value = {
+        "models": [
+            {"size": 2500000000}
+        ]
+    }
+
+    monkeypatch.setattr(
+        "ai.requests.get",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    assert ai.get_models() is None
+
+def test_set_model_invalid_model_entry(monkeypatch):
+    ai = LocalAI()
+    ai.get_models = lambda: [
+        {"name": "qwen3:4b"},
+        "invalid-entry",
+    ]
+
+    result = ai.set_model("qwen3:4b")
+
+    assert result == "ollama_unavailable"
+    assert ai.model == "qwen3:4b"
+
+
+def test_set_model_missing_name(monkeypatch):
+    ai = LocalAI()
+    ai.get_models = lambda: [
+        {"size": 2500000000},
+    ]
+
+    result = ai.set_model("qwen3:4b")
+
+    assert result == "ollama_unavailable"
+    assert ai.model == "qwen3:4b"
+
+
+def test_set_model_empty_model_name(monkeypatch):
+    ai = LocalAI()
+    ai.get_models = lambda: [
+        {"name": ""},
+    ]
+
+    result = ai.set_model("qwen3:4b")
+
+    assert result == "ollama_unavailable"
+    assert ai.model == "qwen3:4b"

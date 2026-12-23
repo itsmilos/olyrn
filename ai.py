@@ -34,7 +34,21 @@ class LocalAI:
         if models is None:
             return "ollama_unavailable"
 
-        available_models = [item["name"] for item in models]
+        if not isinstance(models, list):
+            return "ollama_unavailable"
+
+        available_models = []
+
+        for item in models:
+            if not isinstance(item, dict):
+                return "ollama_unavailable"
+
+            name = item.get("name")
+
+            if not isinstance(name, str) or not name.strip():
+                return "ollama_unavailable"
+
+            available_models.append(name)
 
         if model not in available_models:
             print(f"Model '{model}' is not installed.")
@@ -144,7 +158,6 @@ class LocalAI:
             if response is not None:
                 response.close()
 
-
     def get_models(self):
         try:
             response = requests.get(
@@ -156,7 +169,24 @@ class LocalAI:
 
             data = response.json()
 
-            return data["models"]
+            if not isinstance(data, dict):
+                raise ValueError("Invalid Ollama response structure.")
+
+            models = data.get("models")
+
+            if not isinstance(models, list):
+                raise ValueError("Invalid models list.")
+
+            for model in models:
+                if not isinstance(model, dict):
+                    raise ValueError("Invalid model entry.")
+
+                name = model.get("name")
+
+                if not isinstance(name, str) or not name.strip():
+                    raise ValueError("Invalid model name.")
+
+            return models
 
         except requests.exceptions.ConnectionError:
             print("Connection error: Could not connect to Ollama.")
@@ -176,6 +206,10 @@ class LocalAI:
 
         except requests.exceptions.RequestException as e:
             print(f"Unexpected request error: {e}")
+            return None
+
+        except (ValueError, TypeError) as e:
+            print(f"Invalid Ollama response: {e}")
             return None
 
     def get_status(self):
