@@ -646,3 +646,131 @@ def test_set_model_empty_model_name(monkeypatch):
 
     assert result == "ollama_unavailable"
     assert ai.model == "qwen3:4b"
+
+def test_load_conversation_missing_model():
+    ai = LocalAI()
+    original_messages = ai.messages.copy()
+
+    conversation = {
+        "mode": "/tutor",
+        "messages": [],
+    }
+
+    with pytest.raises(ValueError):
+        ai.load_conversation(conversation)
+
+    assert ai.model == "qwen3:4b"
+    assert ai.mode == "/default"
+    assert ai.messages == original_messages
+
+
+def test_load_conversation_invalid_mode():
+    ai = LocalAI()
+
+    conversation = {
+        "model": "qwen3:4b",
+        "mode": "/unknown",
+        "messages": [],
+    }
+
+    with pytest.raises(ValueError):
+        ai.load_conversation(conversation)
+
+    assert ai.model == "qwen3:4b"
+    assert ai.mode == "/default"
+
+
+def test_load_conversation_invalid_messages_type():
+    ai = LocalAI()
+
+    conversation = {
+        "model": "qwen3:4b",
+        "mode": "/tutor",
+        "messages": "invalid",
+    }
+
+    with pytest.raises(ValueError):
+        ai.load_conversation(conversation)
+
+    assert ai.model == "qwen3:4b"
+    assert ai.mode == "/default"
+
+
+def test_load_conversation_invalid_message_structure():
+    ai = LocalAI()
+
+    conversation = {
+        "model": "qwen3:4b",
+        "mode": "/tutor",
+        "messages": [
+            {"role": "user", "content": "Hello"},
+            {"role": "assistant"},
+        ],
+    }
+
+    with pytest.raises(ValueError):
+        ai.load_conversation(conversation)
+
+    assert ai.model == "qwen3:4b"
+    assert ai.mode == "/default"
+    assert ai.messages == [
+        {"role": "system", "content": MODES["/default"]}
+    ]
+
+
+def test_load_conversation_invalid_type():
+    ai = LocalAI()
+
+    with pytest.raises(ValueError):
+        ai.load_conversation("invalid")
+
+    assert ai.mode == "/default"
+
+
+def test_load_conversation_missing_mode():
+    ai = LocalAI()
+
+    conversation = {
+        "model": "qwen3:4b",
+        "messages": [],
+    }
+
+    with pytest.raises(ValueError):
+        ai.load_conversation(conversation)
+
+    assert ai.mode == "/default"
+
+
+def test_load_conversation_missing_system_message():
+    ai = LocalAI()
+
+    conversation = {
+        "model": "qwen3:4b",
+        "mode": "/tutor",
+        "messages": [
+            {"role": "user", "content": "Hello"}
+        ],
+    }
+
+    with pytest.raises(ValueError):
+        ai.load_conversation(conversation)
+
+    assert ai.mode == "/default"
+
+
+def test_load_conversation_invalid_role():
+    ai = LocalAI()
+
+    conversation = {
+        "model": "qwen3:4b",
+        "mode": "/tutor",
+        "messages": [
+            {"role": "system", "content": MODES["/tutor"]},
+            {"role": "tool", "content": "Hello"},
+        ],
+    }
+
+    with pytest.raises(ValueError):
+        ai.load_conversation(conversation)
+
+    assert ai.mode == "/default"

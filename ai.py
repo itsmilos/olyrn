@@ -219,8 +219,45 @@ class LocalAI:
             "messages": len(self.messages),
         }
 
-
     def load_conversation(self, conversation):
-        self.model = conversation["model"]
-        self.mode = conversation["mode"]
-        self.messages = conversation["messages"]
+        if not isinstance(conversation, dict):
+            raise ValueError("Invalid conversation structure.")
+
+        model = conversation.get("model")
+        mode = conversation.get("mode")
+        messages = conversation.get("messages")
+
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("Invalid conversation model.")
+
+        if mode not in MODES:
+            raise ValueError(f"Unknown mode: {mode}")
+
+        if not isinstance(messages, list):
+            raise ValueError("Invalid conversation messages.")
+
+        if not messages:
+            raise ValueError("Conversation must contain at least one message.")
+
+        for message in messages:
+            if not isinstance(message, dict):
+                raise ValueError("Invalid message structure.")
+
+            role = message.get("role")
+            content = message.get("content")
+
+            if role not in ("system", "user", "assistant"):
+                raise ValueError("Invalid message role.")
+
+            if not isinstance(content, str):
+                raise ValueError("Invalid message content.")
+
+        if messages[0]["role"] != "system":
+            raise ValueError("Conversation must start with a system message.")
+
+        if messages[0]["content"] != MODES[mode]:
+            raise ValueError("System message does not match conversation mode.")
+
+        self.model = model
+        self.mode = mode
+        self.messages = messages.copy()
