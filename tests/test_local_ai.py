@@ -440,4 +440,3 @@ def test_load_conversation():
     assert ai.model == "llama3:8b"
     assert ai.mode == "/software"
     assert ai.messages == conversation["messages"]
-    
