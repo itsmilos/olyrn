@@ -53,6 +53,8 @@ class LocalAI:
         })
 
         answer = ""
+        response = None
+        completed = False
 
         try:
             response = requests.post(
@@ -69,12 +71,40 @@ class LocalAI:
             response.raise_for_status()
 
             for line in response.iter_lines():
-                if line:
-                    data = json.loads(line)
-                    chunk = data["message"]["content"]
+                if not line:
+                    continue
+
+                data = json.loads(line)
+
+                if not isinstance(data, dict):
+                    raise ValueError("Invalid Ollama response structure.")
+
+                if "error" in data:
+                    raise ValueError(str(data["error"]))
+
+                if "message" in data:
+                    message = data["message"]
+
+                    if not isinstance(message, dict):
+                        raise ValueError("Invalid message structure.")
+
+                    chunk = message.get("content")
+
+                    if not isinstance(chunk, str):
+                        raise ValueError("Invalid message content.")
 
                     print(chunk, end="", flush=True)
                     answer += chunk
+
+                elif data.get("done") is not True:
+                    raise ValueError("Missing message in Ollama response.")
+
+                if data.get("done") is True:
+                    completed = True
+                    break
+
+            if not completed:
+                raise ValueError("Ollama stream ended unexpectedly.")
 
             print()
 
@@ -85,9 +115,8 @@ class LocalAI:
 
             return answer
 
-
         except requests.exceptions.ConnectionError:
-            print("\nConnection error: Could not connect to Ollama on localhost:11434.")
+            print("\nConnection error: Could not connect to Ollama.")
             self.messages.pop()
             return None
 
@@ -101,15 +130,20 @@ class LocalAI:
             self.messages.pop()
             return None
 
-        except json.JSONDecodeError:
-            print("\nError: Ollama returned invalid JSON.")
+        except requests.exceptions.RequestException as e:
+            print(f"\nRequest error occurred: {e}")
             self.messages.pop()
             return None
 
-        except requests.exceptions.RequestException as e:
-            print(f"\nAn unexpected request error occurred: {e}")
+        except (json.JSONDecodeError, ValueError, TypeError) as e:
+            print(f"\nInvalid Ollama response: {e}")
             self.messages.pop()
             return None
+
+        finally:
+            if response is not None:
+                response.close()
+
 
     def get_models(self):
         try:

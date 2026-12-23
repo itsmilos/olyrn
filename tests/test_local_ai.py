@@ -110,18 +110,23 @@ def test_set_model_ollama_unavailable(monkeypatch):
     assert ai.model == "qwen3:4b"
 
 
-# CHAT
-
 def test_chat_success(monkeypatch):
     ai = LocalAI()
 
     mock_response = MagicMock()
     mock_response.iter_lines.return_value = [
         json.dumps({
-            "message": {"content": "Hello"}
+            "message": {"content": "Hello"},
+            "done": False,
         }).encode(),
+
         json.dumps({
-            "message": {"content": " world"}
+            "message": {"content": " world"},
+            "done": False,
+        }).encode(),
+
+        json.dumps({
+            "done": True,
         }).encode(),
     ]
 
@@ -194,11 +199,16 @@ def test_chat_empty_stream(monkeypatch):
 
     answer = ai.chat("Hello")
 
-    assert answer == ""
-    assert ai.messages[-1] == {
-        "role": "assistant",
-        "content": "",
-    }
+    assert answer is None
+
+    assert ai.messages == [
+        {
+            "role": "system",
+            "content": MODES["/default"],
+        }
+    ]
+
+    mock_response.close.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -209,6 +219,8 @@ def test_chat_empty_stream(monkeypatch):
         requests.exceptions.RequestException,
     ],
 )
+
+
 def test_chat_request_errors(monkeypatch, exception):
     ai = LocalAI()
 
@@ -440,3 +452,96 @@ def test_load_conversation():
     assert ai.model == "llama3:8b"
     assert ai.mode == "/software"
     assert ai.messages == conversation["messages"]
+
+
+
+
+def test_chat_incomplete_stream(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.iter_lines.return_value = [
+        json.dumps({
+            "message": {"content": "Partial answer"},
+            "done": False,
+        }).encode(),
+    ]
+
+    monkeypatch.setattr(
+        "ai.requests.post",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    answer = ai.chat("Hello")
+
+    assert answer is None
+    assert len(ai.messages) == 1
+    mock_response.close.assert_called_once()
+
+
+def test_chat_ollama_error(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.iter_lines.return_value = [
+        json.dumps({
+            "error": "Model not found",
+        }).encode(),
+    ]
+
+    monkeypatch.setattr(
+        "ai.requests.post",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    answer = ai.chat("Hello")
+
+    assert answer is None
+    assert len(ai.messages) == 1
+    mock_response.close.assert_called_once()
+
+
+def test_chat_invalid_message_structure(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.iter_lines.return_value = [
+        json.dumps({
+            "message": "Invalid message",
+            "done": False,
+        }).encode(),
+    ]
+
+    monkeypatch.setattr(
+        "ai.requests.post",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    answer = ai.chat("Hello")
+
+    assert answer is None
+    assert len(ai.messages) == 1
+    mock_response.close.assert_called_once()
+
+
+def test_chat_invalid_content_type(monkeypatch):
+    ai = LocalAI()
+
+    mock_response = MagicMock()
+    mock_response.iter_lines.return_value = [
+        json.dumps({
+            "message": {"content": 123},
+            "done": False,
+        }).encode(),
+    ]
+
+    monkeypatch.setattr(
+        "ai.requests.post",
+        lambda *args, **kwargs: mock_response,
+    )
+
+    answer = ai.chat("Hello")
+
+    assert answer is None
+    assert len(ai.messages) == 1
+    mock_response.close.assert_called_once()
