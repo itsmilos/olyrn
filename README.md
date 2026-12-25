@@ -18,3 +18,6 @@ A local AI assistant powered by Ollama.
 - User authentication
 - Email verification
 - Conversation management
+
+Author
+Milos Lazendic - github/itsmilos
